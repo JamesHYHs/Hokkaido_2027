@@ -158,6 +158,15 @@
               </p>
             </div>
 
+            <!-- 景點介紹 -->
+            <div
+              v-if="item.category === '景點' && item.intro"
+              class="rounded-xl bg-[#FEF9E7]/85 border border-[#EADBB2] px-3 py-2.5 text-xs leading-relaxed text-[#5A4B34]"
+            >
+              <div class="text-[10px] font-bold text-[#9C7D3D] tracking-wider mb-1">景點介紹</div>
+              <p>{{ item.intro }}</p>
+            </div>
+
             <!-- 航班專屬資訊卡 -->
             <div
               v-if="item.flightInfo"
@@ -446,7 +455,8 @@
             title: '前往 asahi flow 拿租賃雪具',
             location: 'asahi flow（旭川）',
             weatherKey: 'asahikawa',
-            coverKey: 'ski'
+            coverKey: 'ski',
+            intro: '位於旭川車站前附近的雪具租賃店，提供滑雪板、雪靴與雪衣等裝備租借服務，取還方便，適合以旭川為據點前往比布或富良野滑雪的旅客。'
           },
           {
             id: 'd1-5',
@@ -474,7 +484,8 @@
             title: '比布滑雪場',
             location: '比布町',
             weatherKey: 'pippu',
-            coverKey: 'ski'
+            coverKey: 'ski',
+            intro: '距離旭川市區不遠的在地人氣粉雪雪場，雪道寬廣、視野開闊，能遠眺大雪山連峰，整體人潮較少且滑起來相當舒服。'
           },
           {
             id: 'd2-2',
@@ -503,7 +514,8 @@
             title: '比布滑雪場',
             location: '比布町',
             weatherKey: 'pippu',
-            coverKey: 'ski'
+            coverKey: 'ski',
+            intro: '擁有優質道北乾粉雪與多條不同難度的滑道，無論是練習基本功、刻滑或進階爽滑粉雪都非常合適。'
           },
           {
             id: 'd3-2',
@@ -532,7 +544,8 @@
             title: '富良野滑雪場',
             location: '富良野市',
             weatherKey: 'furano',
-            coverKey: 'ski'
+            coverKey: 'ski',
+            intro: '北海道具代表性的大型雪場之一，分為富良野區與北之峰區，以細緻乾燥的香檳粉雪聞名，長距離雪道與十勝岳絕景都非常迷人。'
           },
           {
             id: 'd4-2',
@@ -551,7 +564,8 @@
             title: '逛精靈露台',
             location: '新富良野王子大飯店旁',
             weatherKey: 'furano',
-            coverKey: 'winter'
+            coverKey: 'winter',
+            intro: '由森林中的木造小木屋組成的手作工藝聚落，傍晚點燈後搭配白雪覆蓋的松林，彷彿走進童話繪本般浪漫，適合散步拍照與挑選紀念品。'
           }
         ]
       },
@@ -570,7 +584,8 @@
             title: '富良野滑雪場',
             location: '富良野市',
             weatherKey: 'furano',
-            coverKey: 'ski'
+            coverKey: 'ski',
+            intro: '兩區串聯的地形豐富多變，滑完最後一天記得抓好回程旭川的車程時間，避免傍晚雪路塞車。'
           },
           {
             id: 'd5-2',
@@ -579,7 +594,8 @@
             title: '回 asahi flow 還租賃雪具',
             location: 'asahi flow（旭川）',
             weatherKey: 'asahikawa',
-            coverKey: 'ski'
+            coverKey: 'ski',
+            intro: '歸還租賃雪具時記得再次檢查隨身手套、護具與票卡是否已取下，順利結束這次滑雪行程。'
           },
           {
             id: 'd5-3',
@@ -609,7 +625,8 @@
             location: '旭川市',
             weatherKey: 'asahikawa',
             coverKey: 'zoo',
-            mapUrl: 'https://maps.app.goo.gl/mCAZcdBxxgv5F6BQ8'
+            mapUrl: 'https://maps.app.goo.gl/mCAZcdBxxgv5F6BQ8',
+            intro: '以「行動展示」聞名的日本最北端動物園，冬天最大的看點就是企鵝散步，還有北極熊館、海豹垂直水槽等近距離觀察角度。'
           },
           {
             id: 'd6-2',
@@ -620,6 +637,7 @@
             weatherKey: 'asahikawa',
             coverKey: 'shrine',
             mapUrl: 'https://maps.app.goo.gl/Rmz5VNnk4QWcUFcU8',
+            intro: '旭川地區歷史悠久的神社，冬季被厚厚白雪包圍時格外清幽莊嚴，社內環境安靜典雅，適合順路參拜祈求旅途平安。',
             note: '中午簡單吃，吃完往北見方向前進。'
           },
           {
@@ -630,7 +648,8 @@
             location: '上川町',
             weatherKey: 'sounkyo',
             coverKey: 'sake',
-            mapUrl: 'https://maps.app.goo.gl/rt9mvytNigYheJpS9'
+            mapUrl: 'https://maps.app.goo.gl/rt9mvytNigYheJpS9',
+            intro: '位於大雪山腳下的知名酒造（綠丘藏），使用北海道產酒米與大雪山伏流水釀造清酒，店內可選購各式限定銘柄與伴手禮。'
           },
           {
             id: 'd6-4',
@@ -639,7 +658,8 @@
             title: '層雲峽冰瀑祭（預計傍晚看點燈）',
             location: '層雲峽',
             weatherKey: 'sounkyo',
-            coverKey: 'ice'
+            coverKey: 'ice',
+            intro: '層雲峽冬季限定的大型冰雪祭典，以石狩川沿岸的巨大冰柱、冰雕與冰隧道為主角，傍晚七彩燈光亮起後特別壯觀奇幻。'
           },
           {
             id: 'd6-5',
@@ -680,6 +700,7 @@
             weatherKey: 'abashiri',
             coverKey: 'ice',
             mapUrl: 'https://maps.app.goo.gl/WnkSEepp67PynXxc6',
+            intro: '冬季造訪鄂霍次克海的經典體驗，搭乘破冰船「極光號」破開海面厚重流冰，沿途有機會欣賞海雕、海豹等極地生態與壯闊冰海。',
             note: '要提前 30 分鐘抵達 Check-in。午餐未定。'
           },
           {
@@ -691,6 +712,7 @@
             weatherKey: 'abashiri',
             coverKey: 'ice',
             mapUrl: 'https://maps.app.goo.gl/D4Tvs5bmhywUcriU6',
+            intro: '在結冰的網走湖面上鑽洞垂釣小巧的西太公魚（ワカサギ），即使沒有經驗也能輕鬆上手，現釣現炸的天婦羅更是冬季限定的美味。',
             note: '2027 為了保護西太公魚資源，冰釣營業時間縮短至 15:30，天婦羅套餐最後受理時間到 14:45。'
           },
           {
@@ -701,7 +723,8 @@
             location: '網走市',
             weatherKey: 'abashiri',
             coverKey: 'ice',
-            mapUrl: 'https://maps.app.goo.gl/5bnnYNUyTJzspswz5'
+            mapUrl: 'https://maps.app.goo.gl/5bnnYNUyTJzspswz5',
+            intro: '位在天都山山頂的鄂霍次克流冰館，館內有零下 15°C 的流冰體驗室、可愛的流冰天使（海天使）展示，以及展望台可眺望網走全景。'
           },
           {
             id: 'd7-4',
@@ -711,7 +734,8 @@
             location: '網走市',
             weatherKey: 'abashiri',
             coverKey: 'sake',
-            mapUrl: 'https://maps.app.goo.gl/Bq5TpRUKKKSVoY2Z8'
+            mapUrl: 'https://maps.app.goo.gl/Bq5TpRUKKKSVoY2Z8',
+            intro: '上川大雪酒造設於流冰館旁的特色據點（碧雲藏相關展售空間），逛完流冰館後可以順道補貨或挑選道東限定款清酒。'
           },
           {
             id: 'd7-5',
@@ -722,6 +746,7 @@
             weatherKey: 'rikubetsu',
             coverKey: 'stars',
             mapUrl: 'https://maps.app.goo.gl/fd8bo6QrThtPGX287',
+            intro: '位在「日本最冷小鎮」陸別町的銀河之森天文台，光害極低、星空透明度極佳，配備大型反射望遠鏡，天氣晴朗時是絕佳的觀星聖地。',
             note: '回北見後視天氣狀況決定是否前往。晚餐未定。'
           }
         ]
@@ -742,6 +767,7 @@
             location: '網走市',
             weatherKey: 'abashiri',
             coverKey: 'winter',
+            intro: '由舊網走監獄建築群保存改建的戶外博物館，展示放射狀木造監房與明治時期北海道開拓歷史，雪景中的紅磚門與木造舍房格外有氛圍。',
             mapUrl: 'https://maps.app.goo.gl/C4kXDSBkiNiPioUZ9'
           },
           {
@@ -752,6 +778,7 @@
             location: '北見市留邊蘂町',
             weatherKey: 'onneyu',
             coverKey: 'winter',
+            intro: '位於溫根湯溫泉區的道之驛休息站，最著名的是大型木造機關鐘塔「果夢林」，也是從網走返回旭川途中非常適合停靠休息與買土產的中繼站。',
             mapUrl: 'https://maps.app.goo.gl/HJi745xSU4QQZwsq7'
           },
           {
@@ -762,6 +789,7 @@
             location: '溫根湯溫泉',
             weatherKey: 'onneyu',
             coverKey: 'ice',
+            intro: '以北海道溪流生態為主題的精緻「山の水族館」，必看冬季結冰河川水面下的魚群生態展示，以及少見的巨型淡水魚「遠東哲羅魚（伊富魚）」。',
             mapUrl: 'https://maps.app.goo.gl/m2BoPTUwyHhW31zH6'
           },
           {
@@ -936,7 +964,7 @@
           const entries = Object.entries(COORDS);
           await Promise.all(entries.map(async ([key, coord]) => {
             try {
-              const url = `https://api.open-meteo.com/v1/forecast?latitude=${coord.lat}&longitude=${coord.lon}¤t=temperature_2m,weather_code&timezone=Asia%2FTokyo`;
+              const url = `https://api.open-meteo.com/v1/forecast?latitude=${coord.lat}&longitude=${coord.lon}&current=temperature_2m,weather_code&timezone=Asia%2FTokyo`;
               const res = await fetch(url);
               const data = await res.json();
               if (data && data.current) {
