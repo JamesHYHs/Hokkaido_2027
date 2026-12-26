@@ -290,52 +290,122 @@
 
           <!-- Add Input -->
           <form @submit.prevent="addChecklistItem" class="px-4 py-3 flex gap-2 border-b border-[#F5EEDC]">
+            <select
+              v-if="activeChecklistTab === 'packing'"
+              v-model="newPackingGroup"
+              class="px-2 py-2 rounded-xl bg-white border border-[#E6DAC0] text-[11px] text-[#5C4B32] focus:outline-none focus:border-[#CFA34B] max-w-[96px]"
+            >
+              <option v-for="g in PACKING_GROUPS" :key="g" :value="g">{{ g }}</option>
+            </select>
             <input
               v-model="newChecklistText"
               type="text"
               :placeholder="activeChecklistTab === 'todo' ? '新增待辦事項…' : '新增行李項目…'"
-              class="flex-1 px-3 py-2 rounded-xl bg-white border border-[#E6DAC0] text-xs text-[#3D352E] focus:outline-none focus:border-[#CFA34B]"
+              class="flex-1 min-w-0 px-3 py-2 rounded-xl bg-white border border-[#E6DAC0] text-xs text-[#3D352E] focus:outline-none focus:border-[#CFA34B]"
             />
             <button
               type="submit"
-              class="px-4 py-2 rounded-xl bg-[#3D352E] text-[#FEF9E7] text-xs font-bold active:scale-95"
+              class="px-3.5 py-2 rounded-xl bg-[#3D352E] text-[#FEF9E7] text-xs font-bold active:scale-95 flex-shrink-0"
             >
               新增
             </button>
           </form>
 
           <!-- Checklist Items -->
-          <div class="flex-1 overflow-y-auto px-4 py-3 space-y-2">
-            <div
-              v-for="item in currentChecklist"
-              :key="item.id"
-              class="flex items-center gap-3 px-3 py-2.5 rounded-2xl border transition"
-              :class="item.done ? 'bg-[#F7F2E6] border-[#EAE1CB] opacity-75' : 'bg-white border-[#EFE5CE]'"
-            >
-              <button
-                @click="toggleChecklistItem(item.id)"
-                class="w-5 h-5 rounded-md border flex items-center justify-center flex-shrink-0 transition"
-                :class="item.done ? 'bg-[#C9973B] border-[#C9973B] text-white' : 'border-[#CFC1A5] bg-[#FDFBF7]'"
+          <div class="flex-1 overflow-y-auto px-4 py-3 space-y-3">
+            <!-- 行前待辦（列表模式） -->
+            <template v-if="activeChecklistTab === 'todo'">
+              <div
+                v-for="item in checklists.todo"
+                :key="item.id"
+                class="flex items-center gap-3 px-3 py-2.5 rounded-2xl border transition"
+                :class="item.done ? 'bg-[#F7F2E6] border-[#EAE1CB] opacity-75' : 'bg-white border-[#EFE5CE]'"
               >
-                <span v-if="item.done" class="text-xs font-bold">✓</span>
-              </button>
-              <div class="flex-1 min-w-0" @click="toggleChecklistItem(item.id)">
-                <div
-                  class="text-xs font-medium cursor-pointer"
-                  :class="item.done ? 'line-through text-[#8E816F]' : 'text-[#3D352E]'"
+                <button
+                  @click="toggleChecklistItem('todo', item.id)"
+                  class="w-5 h-5 rounded-md border flex items-center justify-center flex-shrink-0 transition"
+                  :class="item.done ? 'bg-[#C9973B] border-[#C9973B] text-white' : 'border-[#CFC1A5] bg-[#FDFBF7]'"
                 >
-                  {{ item.text }}
+                  <span v-if="item.done" class="text-xs font-bold">✓</span>
+                </button>
+                <div class="flex-1 min-w-0" @click="toggleChecklistItem('todo', item.id)">
+                  <div
+                    class="text-xs font-medium cursor-pointer"
+                    :class="item.done ? 'line-through text-[#8E816F]' : 'text-[#3D352E]'"
+                  >
+                    {{ item.text }}
+                  </div>
+                  <div v-if="item.group" class="text-[10px] text-[#A2937C]">{{ item.group }}</div>
                 </div>
-                <div v-if="item.group" class="text-[10px] text-[#A2937C]">{{ item.group }}</div>
+                <button
+                  @click="deleteChecklistItem('todo', item.id)"
+                  class="text-xs text-[#B5A48B] hover:text-[#B94A48] px-1.5 py-1"
+                  title="刪除"
+                >
+                  ✕
+                </button>
               </div>
-              <button
-                @click="deleteChecklistItem(item.id)"
-                class="text-xs text-[#B5A48B] hover:text-[#B94A48] px-1.5 py-1"
-                title="刪除"
+            </template>
+
+            <!-- 行李打包（分類收合模式） -->
+            <template v-else>
+              <section
+                v-for="section in groupedPackingSections"
+                :key="section.group"
+                class="rounded-2xl border border-[#EAE0C8] bg-[#FAF6EC] overflow-hidden"
               >
-                ✕
-              </button>
-            </div>
+                <button
+                  @click="toggleGroupCollapse(section.group)"
+                  class="w-full px-3.5 py-2.5 flex items-center justify-between text-left bg-[#F5EDD9]/80 hover:bg-[#EFE3C5]/80 transition"
+                >
+                  <div class="flex items-center gap-2">
+                    <span class="text-xs font-bold text-[#3D352E]">{{ section.group }}</span>
+                    <span
+                      class="text-[10px] font-bold px-2 py-0.5 rounded-full border"
+                      :class="section.doneCount === section.items.length
+                        ? 'bg-[#E3F0DF] text-[#3F6A34] border-[#C4DFBC]'
+                        : 'bg-white/80 text-[#8A6D2F] border-[#E5D7B2]'"
+                    >
+                      {{ section.doneCount }}/{{ section.items.length }}
+                    </span>
+                  </div>
+                  <span class="text-[11px] text-[#8A785A] font-bold">
+                    {{ collapsedGroups[section.group] ? '展開 ▾' : '收合 ▴' }}
+                  </span>
+                </button>
+
+                <div v-show="!collapsedGroups[section.group]" class="p-2.5 space-y-2">
+                  <div
+                    v-for="item in section.items"
+                    :key="item.id"
+                    class="flex items-center gap-3 px-3 py-2 rounded-xl border transition"
+                    :class="item.done ? 'bg-[#F3EEE2] border-[#E6DDC7] opacity-75' : 'bg-white border-[#EFE5CE]'"
+                  >
+                    <button
+                      @click="toggleChecklistItem('packing', item.id)"
+                      class="w-5 h-5 rounded-md border flex items-center justify-center flex-shrink-0 transition"
+                      :class="item.done ? 'bg-[#C9973B] border-[#C9973B] text-white' : 'border-[#CFC1A5] bg-[#FDFBF7]'"
+                    >
+                      <span v-if="item.done" class="text-xs font-bold">✓</span>
+                    </button>
+                    <div
+                      class="flex-1 min-w-0 text-xs font-medium cursor-pointer"
+                      :class="item.done ? 'line-through text-[#8E816F]' : 'text-[#3D352E]'"
+                      @click="toggleChecklistItem('packing', item.id)"
+                    >
+                      {{ item.text }}
+                    </div>
+                    <button
+                      @click="deleteChecklistItem('packing', item.id)"
+                      class="text-xs text-[#B5A48B] hover:text-[#B94A48] px-1.5 py-0.5"
+                      title="刪除"
+                    >
+                      ✕
+                    </button>
+                  </div>
+                </div>
+              </section>
+            </template>
           </div>
 
           <!-- Reset Checklist -->
@@ -356,7 +426,16 @@
   <script>
     const { createApp, ref, computed, onMounted, watch } = Vue;
 
-    const STORAGE_KEY_CHECKLIST = 'hokkaido_2027_checklists_v1';
+    const STORAGE_KEY_CHECKLIST = 'hokkaido_2027_checklists_v2';
+
+    const PACKING_GROUPS = [
+      '證件與財物',
+      '滑雪裝備',
+      '服裝與保暖',
+      '3C 電子',
+      '保養與化妝',
+      '藥品與其他'
+    ];
 
     const DEFAULT_CHECKLISTS = {
       todo: [
@@ -370,16 +449,41 @@
         { id: 't8', text: '換日幣現金（部分餐廳/冰釣只收現金）', done: false, group: '財務' }
       ],
       packing: [
-        { id: 'p1', text: '護照（效期 6 個月以上）', done: false, group: '證件' },
-        { id: 'p2', text: '駕照正本＋日文譯本', done: false, group: '證件' },
-        { id: 'p3', text: '雪衣 / 雪褲 / 防水手套', done: false, group: '滑雪' },
-        { id: 'p4', text: '雪鏡 / 安全帽 / 毛帽 / 護具', done: false, group: '滑雪' },
-        { id: 'p5', text: '發熱衣褲＋羊毛襪', done: false, group: '保暖' },
-        { id: 'p6', text: '防水防滑雪靴 / 冰爪', done: false, group: '保暖' },
-        { id: 'p7', text: '暖暖包（貼式＋手握式）', done: false, group: '保暖' },
-        { id: 'p8', text: '保濕乳液 / 護唇膏', done: false, group: '個人' },
-        { id: 'p9', text: '行動電源 / 充電線 / 轉接頭', done: false, group: '3C' },
-        { id: 'p10', text: '個人常備藥品', done: false, group: '個人' }
+        // 證件與財物
+        { id: 'p1', text: '護照(效期6個月以上)', done: false, group: '證件與財物' },
+        { id: 'p2', text: '台灣駕照正本+日文譯本', done: false, group: '證件與財物' },
+        { id: 'p3', text: '日幣', done: false, group: '證件與財物' },
+        // 滑雪裝備
+        { id: 'p4', text: '雪衣', done: false, group: '滑雪裝備' },
+        { id: 'p5', text: '雪褲', done: false, group: '滑雪裝備' },
+        { id: 'p6', text: '滑雪風鏡', done: false, group: '滑雪裝備' },
+        { id: 'p7', text: '脖圍', done: false, group: '滑雪裝備' },
+        { id: 'p8', text: '長袖排汗衣2套', done: false, group: '滑雪裝備' },
+        { id: 'p9', text: '長袖排汗褲2套', done: false, group: '滑雪裝備' },
+        { id: 'p10', text: '中層保暖(輕羽絨外套、羊毛衣等，不要棉質)', done: false, group: '滑雪裝備' },
+        { id: 'p11', text: '滑雪手套', done: false, group: '滑雪裝備' },
+        { id: 'p12', text: '滑雪長襪2雙(長度至少到小腿以上，羊毛佳)', done: false, group: '滑雪裝備' },
+        // 服裝與保暖
+        { id: 'p13', text: '毛帽', done: false, group: '服裝與保暖' },
+        { id: 'p14', text: '圍巾', done: false, group: '服裝與保暖' },
+        { id: 'p15', text: '內衣褲', done: false, group: '服裝與保暖' },
+        { id: 'p16', text: '禦寒手套', done: false, group: '服裝與保暖' },
+        { id: 'p17', text: '發熱衣褲', done: false, group: '服裝與保暖' },
+        { id: 'p18', text: '防水鞋、靴', done: false, group: '服裝與保暖' },
+        // 3C 電子
+        { id: 'p19', text: '充電線、座', done: false, group: '3C 電子' },
+        { id: 'p20', text: '行動電源', done: false, group: '3C 電子' },
+        // 保養與化妝
+        { id: 'p21', text: '防曬乳', done: false, group: '保養與化妝' },
+        { id: 'p22', text: '保濕乳液', done: false, group: '保養與化妝' },
+        { id: 'p23', text: '護唇膏', done: false, group: '保養與化妝' },
+        { id: 'p24', text: '化妝品', done: false, group: '保養與化妝' },
+        // 藥品與其他
+        { id: 'p25', text: '暈車藥', done: false, group: '藥品與其他' },
+        { id: 'p26', text: '感冒藥', done: false, group: '藥品與其他' },
+        { id: 'p27', text: '胃藥', done: false, group: '藥品與其他' },
+        { id: 'p28', text: '其餘個人常備藥品', done: false, group: '藥品與其他' },
+        { id: 'p29', text: '望遠鏡', done: false, group: '藥品與其他' }
       ]
     };
 
@@ -867,8 +971,10 @@
         const weatherMap = ref({});
 
         const openChecklist = ref(false);
-        const activeChecklistTab = ref('todo');
+        const activeChecklistTab = ref('packing');
         const newChecklistText = ref('');
+        const newPackingGroup = ref(PACKING_GROUPS[0]);
+        const collapsedGroups = ref({});
 
         const loadChecklists = () => {
           try {
@@ -893,9 +999,6 @@
           itinerary.value[currentDayIndex.value] || itinerary.value[0]
         );
 
-        const currentChecklist = computed(() =>
-          activeChecklistTab.value === 'todo' ? checklists.value.todo : checklists.value.packing
-        );
         const todoDoneCount = computed(() =>
           checklists.value.todo.filter(i => i.done).length
         );
@@ -910,8 +1013,33 @@
           checklistTotalCount.value === 0 ? 0 : Math.round((checklistDoneCount.value / checklistTotalCount.value) * 100)
         );
 
-        const toggleChecklistItem = (id) => {
-          const list = currentChecklist.value;
+        const groupedPackingSections = computed(() => {
+          const map = new Map();
+          PACKING_GROUPS.forEach(g => map.set(g, []));
+          checklists.value.packing.forEach(item => {
+            const g = item.group || '藥品與其他';
+            if (!map.has(g)) map.set(g, []);
+            map.get(g).push(item);
+          });
+          const sections = [];
+          map.forEach((items, group) => {
+            if (items.length > 0) {
+              sections.push({
+                group,
+                items,
+                doneCount: items.filter(i => i.done).length
+              });
+            }
+          });
+          return sections;
+        });
+
+        const toggleGroupCollapse = (group) => {
+          collapsedGroups.value[group] = !collapsedGroups.value[group];
+        };
+
+        const toggleChecklistItem = (tab, id) => {
+          const list = checklists.value[tab];
           const target = list.find(i => i.id === id);
           if (target) target.done = !target.done;
         };
@@ -919,23 +1047,34 @@
         const addChecklistItem = () => {
           const text = newChecklistText.value.trim();
           if (!text) return;
-          currentChecklist.value.push({
-            id: 'c-' + Date.now(),
-            text,
-            done: false,
-            group: '自訂'
-          });
+          const tab = activeChecklistTab.value;
+          if (tab === 'packing') {
+            checklists.value.packing.push({
+              id: 'p-' + Date.now(),
+              text,
+              done: false,
+              group: newPackingGroup.value
+            });
+            collapsedGroups.value[newPackingGroup.value] = false;
+          } else {
+            checklists.value.todo.push({
+              id: 't-' + Date.now(),
+              text,
+              done: false,
+              group: '自訂'
+            });
+          }
           newChecklistText.value = '';
         };
 
-        const deleteChecklistItem = (id) => {
-          const key = activeChecklistTab.value;
-          checklists.value[key] = checklists.value[key].filter(i => i.id !== id);
+        const deleteChecklistItem = (tab, id) => {
+          checklists.value[tab] = checklists.value[tab].filter(i => i.id !== id);
         };
 
         const resetChecklists = () => {
           if (confirm('確定要還原預設的行前清單嗎？')) {
             checklists.value = JSON.parse(JSON.stringify(DEFAULT_CHECKLISTS));
+            collapsedGroups.value = {};
           }
         };
 
@@ -964,7 +1103,7 @@
           const entries = Object.entries(COORDS);
           await Promise.all(entries.map(async ([key, coord]) => {
             try {
-              const url = `https://api.open-meteo.com/v1/forecast?latitude=${coord.lat}&longitude=${coord.lon}&current=temperature_2m,weather_code&timezone=Asia%2FTokyo`;
+              const url = `https://api.open-meteo.com/v1/forecast?latitude=${coord.lat}&longitude=${coord.lon}¤t=temperature_2m,weather_code&timezone=Asia%2FTokyo`;
               const res = await fetch(url);
               const data = await res.json();
               if (data && data.current) {
@@ -982,6 +1121,7 @@
         });
 
         return {
+          PACKING_GROUPS,
           itinerary,
           selectedDate,
           currentDay,
@@ -990,13 +1130,16 @@
           openChecklist,
           activeChecklistTab,
           newChecklistText,
+          newPackingGroup,
+          collapsedGroups,
           checklists,
-          currentChecklist,
+          groupedPackingSections,
           todoDoneCount,
           packingDoneCount,
           checklistDoneCount,
           checklistTotalCount,
           progressPercent,
+          toggleGroupCollapse,
           toggleChecklistItem,
           addChecklistItem,
           deleteChecklistItem,
