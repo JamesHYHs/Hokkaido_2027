@@ -165,4 +165,819 @@
             >
               <div class="flex items-center justify-between">
                 <div class="flex items-center gap-1.5">
-                  <span class="text-xs font-bold px-2 py-0.5 rounded-md bg-[#F7E7B7] text-[#5B
+                  <span class="text-xs font-bold px-2 py-0.5 rounded-md bg-[#F7E7B7] text-[#5B451B]">
+                    {{ item.flightInfo.flightNo }}
+                  </span>
+                  <span v-if="item.flightInfo.duration" class="text-[11px] text-[#7A6A53]">
+                    飛行 {{ item.flightInfo.duration }}
+                  </span>
+                </div>
+                <span class="text-[10px] text-[#9B8554] bg-[#FEF9E7] px-2 py-0.5 rounded-full border border-[#EFE2BC]">
+                  請依電子機票核對
+                </span>
+              </div>
+
+              <div class="flex items-center justify-between gap-2 pt-0.5">
+                <div class="text-left min-w-[78px]">
+                  <div class="text-lg font-bold text-[#332B24] leading-none">{{ item.flightInfo.depTime }}</div>
+                  <div class="text-[11px] font-bold text-[#6E5C3E] mt-1">{{ item.flightInfo.depAirport }}</div>
+                  <div class="text-[10px] text-[#8E7F68]">{{ item.flightInfo.depTerminal }}</div>
+                </div>
+                <div class="flex-1 flex flex-col items-center px-1">
+                  <div class="text-[11px] text-[#B89342]">✈︎</div>
+                  <div class="w-full h-[1px] border-t border-dashed border-[#D6BE82] my-1"></div>
+                </div>
+                <div class="text-right min-w-[78px]">
+                  <div class="text-lg font-bold text-[#332B24] leading-none">{{ item.flightInfo.arrTime }}</div>
+                  <div class="text-[11px] font-bold text-[#6E5C3E] mt-1">{{ item.flightInfo.arrAirport }}</div>
+                  <div class="text-[10px] text-[#8E7F68]">{{ item.flightInfo.arrTerminal }}</div>
+                </div>
+              </div>
+
+              <div class="pt-2 border-t border-[#F0E6CC] flex items-center justify-between text-[11px] text-[#66563E]">
+                <span>Check-in 報到</span>
+                <span class="font-bold text-[#4A3B26]">{{ item.flightInfo.checkinStart }} – {{ item.flightInfo.checkinEnd }}</span>
+              </div>
+            </div>
+
+            <!-- 備註 -->
+            <p
+              v-if="item.note"
+              class="text-xs leading-relaxed text-[#574B3E] bg-[#FDFBF7]/80 border border-[#EFE5CE] rounded-xl px-3 py-2 whitespace-pre-line"
+            >
+              {{ item.note }}
+            </p>
+
+            <!-- 導航按鈕 -->
+            <div v-if="item.mapUrl" class="pt-1 flex justify-end">
+              <a
+                :href="item.mapUrl"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#3D352E] hover:bg-[#52473D] text-[#FEF9E7] text-xs font-bold transition active:scale-95"
+              >
+                <span>🧭</span>
+                <span>Google Maps 導航</span>
+              </a>
+            </div>
+          </div>
+        </article>
+      </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="px-5 pb-6 text-center text-[11px] text-[#A2937C]">
+      行程為唯讀檢視模式・清單勾選與編輯僅儲存在您的裝置
+    </footer>
+
+    <!-- 行前清單 / 行李打包抽屜 -->
+    <transition name="drawer">
+      <div v-if="openChecklist" class="fixed inset-0 z-50 flex justify-end">
+        <div class="absolute inset-0 bg-[#3D352E]/35 backdrop-blur-[2px]" @click="openChecklist = false"></div>
+        <div class="relative w-full max-w-md bg-[#FDFBF7] h-full flex flex-col shadow-xl">
+          <!-- Drawer Header -->
+          <div class="px-5 pt-4 pb-3 border-b border-[#EFE6CE] flex items-center justify-between bg-[#FEF9E7]">
+            <div>
+              <h3 class="text-lg font-bold text-[#3D352E]">行前準備清單</h3>
+              <p class="text-[11px] text-[#8A785A]">已完成 {{ checklistDoneCount }} / {{ checklistTotalCount }} 項（自動儲存於本機）</p>
+            </div>
+            <button
+              @click="openChecklist = false"
+              class="w-8 h-8 rounded-full bg-white/90 border border-[#E6D9B8] text-[#6B5A3E] flex items-center justify-center font-bold"
+            >
+              ✕
+            </button>
+          </div>
+
+          <!-- Progress Bar -->
+          <div class="h-1.5 w-full bg-[#F2E9D2]">
+            <div
+              class="h-full bg-[#D9A74A] transition-all duration-300"
+              :style="{ width: progressPercent + '%' }"
+            ></div>
+          </div>
+
+          <!-- Tabs -->
+          <div class="px-4 pt-3 pb-2 flex gap-2 border-b border-[#F2E9D2]">
+            <button
+              @click="activeChecklistTab = 'todo'"
+              class="flex-1 py-2 rounded-xl text-xs font-bold border transition"
+              :class="activeChecklistTab === 'todo'
+                ? 'bg-[#F8E7B2] border-[#DFC06F] text-[#3D352E]'
+                : 'bg-[#FAF5E8] border-[#EDE3CB] text-[#7A6E61]'"
+            >
+              行前待辦 ({{ todoDoneCount }}/{{ checklists.todo.length }})
+            </button>
+            <button
+              @click="activeChecklistTab = 'packing'"
+              class="flex-1 py-2 rounded-xl text-xs font-bold border transition"
+              :class="activeChecklistTab === 'packing'
+                ? 'bg-[#F8E7B2] border-[#DFC06F] text-[#3D352E]'
+                : 'bg-[#FAF5E8] border-[#EDE3CB] text-[#7A6E61]'"
+            >
+              行李打包 ({{ packingDoneCount }}/{{ checklists.packing.length }})
+            </button>
+          </div>
+
+          <!-- Add Input -->
+          <form @submit.prevent="addChecklistItem" class="px-4 py-3 flex gap-2 border-b border-[#F5EEDC]">
+            <input
+              v-model="newChecklistText"
+              type="text"
+              :placeholder="activeChecklistTab === 'todo' ? '新增待辦事項…' : '新增行李項目…'"
+              class="flex-1 px-3 py-2 rounded-xl bg-white border border-[#E6DAC0] text-xs text-[#3D352E] focus:outline-none focus:border-[#CFA34B]"
+            />
+            <button
+              type="submit"
+              class="px-4 py-2 rounded-xl bg-[#3D352E] text-[#FEF9E7] text-xs font-bold active:scale-95"
+            >
+              新增
+            </button>
+          </form>
+
+          <!-- Checklist Items -->
+          <div class="flex-1 overflow-y-auto px-4 py-3 space-y-2">
+            <div
+              v-for="item in currentChecklist"
+              :key="item.id"
+              class="flex items-center gap-3 px-3 py-2.5 rounded-2xl border transition"
+              :class="item.done ? 'bg-[#F7F2E6] border-[#EAE1CB] opacity-75' : 'bg-white border-[#EFE5CE]'"
+            >
+              <button
+                @click="toggleChecklistItem(item.id)"
+                class="w-5 h-5 rounded-md border flex items-center justify-center flex-shrink-0 transition"
+                :class="item.done ? 'bg-[#C9973B] border-[#C9973B] text-white' : 'border-[#CFC1A5] bg-[#FDFBF7]'"
+              >
+                <span v-if="item.done" class="text-xs font-bold">✓</span>
+              </button>
+              <div class="flex-1 min-w-0" @click="toggleChecklistItem(item.id)">
+                <div
+                  class="text-xs font-medium cursor-pointer"
+                  :class="item.done ? 'line-through text-[#8E816F]' : 'text-[#3D352E]'"
+                >
+                  {{ item.text }}
+                </div>
+                <div v-if="item.group" class="text-[10px] text-[#A2937C]">{{ item.group }}</div>
+              </div>
+              <button
+                @click="deleteChecklistItem(item.id)"
+                class="text-xs text-[#B5A48B] hover:text-[#B94A48] px-1.5 py-1"
+                title="刪除"
+              >
+                ✕
+              </button>
+            </div>
+          </div>
+
+          <!-- Reset Checklist -->
+          <div class="px-4 py-3 border-t border-[#EFE6CE] bg-[#FAF5E8] flex justify-between items-center">
+            <span class="text-[10px] text-[#8E7F68]">修改只會保存在這台裝置</span>
+            <button
+              @click="resetChecklists"
+              class="text-[11px] font-bold text-[#8A6D2F] underline"
+            >
+              還原預設清單
+            </button>
+          </div>
+        </div>
+      </div>
+    </transition>
+  </div>
+
+  <script>
+    const { createApp, ref, computed, onMounted, watch } = Vue;
+
+    const STORAGE_KEY_CHECKLIST = 'hokkaido_2027_checklists_v1';
+
+    const DEFAULT_CHECKLISTS = {
+      todo: [
+        { id: 't1', text: '買日本網卡 / eSIM', done: false, group: '通訊' },
+        { id: 't2', text: '投保旅平險＋不便險（含海外醫療）', done: false, group: '保險' },
+        { id: 't3', text: '填寫入境卡（Visit Japan Web）', done: false, group: '入境' },
+        { id: 't4', text: '台灣駕照正本＋日文譯本確認', done: false, group: '自駕' },
+        { id: 't5', text: '確認 asahi flow 雪具租賃預約', done: false, group: '預約' },
+        { id: 't6', text: '確認網走極光號破冰船 09:30 預約憑證', done: false, group: '預約' },
+        { id: 't7', text: '下載北海道 Google 離線地圖', done: false, group: '行前' },
+        { id: 't8', text: '換日幣現金（部分餐廳/冰釣只收現金）', done: false, group: '財務' }
+      ],
+      packing: [
+        { id: 'p1', text: '護照（效期 6 個月以上）', done: false, group: '證件' },
+        { id: 'p2', text: '駕照正本＋日文譯本', done: false, group: '證件' },
+        { id: 'p3', text: '雪衣 / 雪褲 / 防水手套', done: false, group: '滑雪' },
+        { id: 'p4', text: '雪鏡 / 安全帽 / 毛帽 / 護具', done: false, group: '滑雪' },
+        { id: 'p5', text: '發熱衣褲＋羊毛襪', done: false, group: '保暖' },
+        { id: 'p6', text: '防水防滑雪靴 / 冰爪', done: false, group: '保暖' },
+        { id: 'p7', text: '暖暖包（貼式＋手握式）', done: false, group: '保暖' },
+        { id: 'p8', text: '保濕乳液 / 護唇膏', done: false, group: '個人' },
+        { id: 'p9', text: '行動電源 / 充電線 / 轉接頭', done: false, group: '3C' },
+        { id: 'p10', text: '個人常備藥品', done: false, group: '個人' }
+      ]
+    };
+
+    const IMAGES = {
+      flight: 'https://images.unsplash.com/photo-1436491865332-7a61a109cc05?auto=format&fit=crop&w=900&q=75',
+      drive: 'https://images.unsplash.com/photo-1517299321609-52687d1bc55a?auto=format&fit=crop&w=900&q=75',
+      hotel: 'https://images.unsplash.com/photo-1542314831-068cd1dbfeeb?auto=format&fit=crop&w=900&q=75',
+      ski: 'https://images.unsplash.com/photo-1551524559-8af4e6624178?auto=format&fit=crop&w=900&q=75',
+      food: 'https://images.unsplash.com/photo-1569718212165-3a8278d5f624?auto=format&fit=crop&w=900&q=75',
+      winter: 'https://images.unsplash.com/photo-1491002052546-bf38f186af56?auto=format&fit=crop&w=900&q=75',
+      zoo: 'https://images.unsplash.com/photo-1551986782-d0169b3f8fa7?auto=format&fit=crop&w=900&q=75',
+      shrine: 'https://images.unsplash.com/photo-1545569341-9eb8b30979d9?auto=format&fit=crop&w=900&q=75',
+      sake: 'https://images.unsplash.com/photo-1553361371-9b22f78e8b1d?auto=format&fit=crop&w=900&q=75',
+      ice: 'https://images.unsplash.com/photo-1518173946687-a4c8892bbd9f?auto=format&fit=crop&w=900&q=75',
+      stars: 'https://images.unsplash.com/photo-1519681393784-d120267933ba?auto=format&fit=crop&w=900&q=75'
+    };
+
+    const ITINERARY_DATA = [
+      {
+        date: '2027/02/13',
+        label: '02/13',
+        weekday: '週六',
+        area: '旭川',
+        weatherKey: 'asahikawa',
+        title: '抵達新千歲 → 旭川取雪具',
+        items: [
+          {
+            id: 'd1-1',
+            time: '05:00',
+            category: '航班',
+            title: '桃機飛抵新千歲（CI 2130）',
+            location: 'TPE 第二航廈 → CTS 國際線航廈',
+            weatherKey: 'cts',
+            coverKey: 'flight',
+            flightInfo: {
+              flightNo: 'CI 2130',
+              depTime: '05:00',
+              depAirport: 'TPE',
+              depTerminal: '第二航廈',
+              arrTime: '09:40',
+              arrAirport: 'CTS',
+              arrTerminal: '國際線航廈',
+              duration: '3 小時 40 分',
+              checkinStart: '02:00',
+              checkinEnd: '04:00'
+            },
+            note: '抵達後辦理入境、領行李，接著前往取車。'
+          },
+          {
+            id: 'd1-2',
+            time: '11:30',
+            category: '交通',
+            title: '取完車之後前往旭川',
+            location: '新千歲機場 → 旭川',
+            weatherKey: 'asahikawa',
+            coverKey: 'drive',
+            note: '雪地駕駛注意安全與車距。'
+          },
+          {
+            id: 'd1-3',
+            time: '15:00',
+            category: '住宿',
+            title: '旭川住宿 Check-in',
+            location: '旭川住宿',
+            weatherKey: 'asahikawa',
+            coverKey: 'hotel',
+            mapUrl: 'https://maps.app.goo.gl/PumYhreSN1RhnCPc9'
+          },
+          {
+            id: 'd1-4',
+            time: '16:30',
+            category: '景點',
+            title: '前往 asahi flow 拿租賃雪具',
+            location: 'asahi flow（旭川）',
+            weatherKey: 'asahikawa',
+            coverKey: 'ski'
+          },
+          {
+            id: 'd1-5',
+            time: '18:30',
+            category: '餐飲',
+            title: '吃晚餐（拉麵）',
+            location: '旭川市區',
+            weatherKey: 'asahikawa',
+            coverKey: 'food'
+          }
+        ]
+      },
+      {
+        date: '2027/02/14',
+        label: '02/14',
+        weekday: '週日',
+        area: '比布',
+        weatherKey: 'pippu',
+        title: '比布滑雪場 Day 1',
+        items: [
+          {
+            id: 'd2-1',
+            time: '09:00',
+            category: '景點',
+            title: '比布滑雪場',
+            location: '比布町',
+            weatherKey: 'pippu',
+            coverKey: 'ski'
+          },
+          {
+            id: 'd2-2',
+            time: '18:30',
+            category: '餐飲',
+            title: '吃晚餐',
+            location: '旭川 / 周邊',
+            weatherKey: 'asahikawa',
+            coverKey: 'food',
+            mapUrl: 'https://maps.app.goo.gl/J1sF9QQkUpx47LiA9'
+          }
+        ]
+      },
+      {
+        date: '2027/02/15',
+        label: '02/15',
+        weekday: '週一',
+        area: '比布',
+        weatherKey: 'pippu',
+        title: '比布滑雪場 Day 2',
+        items: [
+          {
+            id: 'd3-1',
+            time: '09:00',
+            category: '景點',
+            title: '比布滑雪場',
+            location: '比布町',
+            weatherKey: 'pippu',
+            coverKey: 'ski'
+          },
+          {
+            id: 'd3-2',
+            time: '18:30',
+            category: '餐飲',
+            title: '吃晚餐',
+            location: '旭川 / 周邊',
+            weatherKey: 'asahikawa',
+            coverKey: 'food',
+            mapUrl: 'https://maps.app.goo.gl/2XKtGEn2NixEMjXE8'
+          }
+        ]
+      },
+      {
+        date: '2027/02/16',
+        label: '02/16',
+        weekday: '週二',
+        area: '富良野',
+        weatherKey: 'furano',
+        title: '富良野滑雪場＋精靈露台',
+        items: [
+          {
+            id: 'd4-1',
+            time: '09:00',
+            category: '景點',
+            title: '富良野滑雪場',
+            location: '富良野市',
+            weatherKey: 'furano',
+            coverKey: 'ski'
+          },
+          {
+            id: 'd4-2',
+            time: '18:00',
+            category: '餐飲',
+            title: '吃晚餐',
+            location: '富良野',
+            weatherKey: 'furano',
+            coverKey: 'food',
+            mapUrl: 'https://maps.app.goo.gl/FWNSLPuaWzMPd6mz5'
+          },
+          {
+            id: 'd4-3',
+            time: '19:30',
+            category: '景點',
+            title: '逛精靈露台',
+            location: '新富良野王子大飯店旁',
+            weatherKey: 'furano',
+            coverKey: 'winter'
+          }
+        ]
+      },
+      {
+        date: '2027/02/17',
+        label: '02/17',
+        weekday: '週三',
+        area: '富良野',
+        weatherKey: 'furano',
+        title: '富良野滑雪場 → 還雪具',
+        items: [
+          {
+            id: 'd5-1',
+            time: '09:00',
+            category: '景點',
+            title: '富良野滑雪場',
+            location: '富良野市',
+            weatherKey: 'furano',
+            coverKey: 'ski'
+          },
+          {
+            id: 'd5-2',
+            time: '17:00',
+            category: '景點',
+            title: '回 asahi flow 還租賃雪具',
+            location: 'asahi flow（旭川）',
+            weatherKey: 'asahikawa',
+            coverKey: 'ski'
+          },
+          {
+            id: 'd5-3',
+            time: '18:30',
+            category: '餐飲',
+            title: '吃晚餐',
+            location: '旭川',
+            weatherKey: 'asahikawa',
+            coverKey: 'food',
+            mapUrl: 'https://maps.app.goo.gl/fRc28k2mYQReNhx47'
+          }
+        ]
+      },
+      {
+        date: '2027/02/18',
+        label: '02/18',
+        weekday: '週四',
+        area: '層雲峽・北見',
+        weatherKey: 'kitami',
+        title: '旭山動物園 → 層雲峽冰瀑祭 → 北見',
+        items: [
+          {
+            id: 'd6-1',
+            time: '09:30',
+            category: '景點',
+            title: '旭山動物園',
+            location: '旭川市',
+            weatherKey: 'asahikawa',
+            coverKey: 'zoo',
+            mapUrl: 'https://maps.app.goo.gl/mCAZcdBxxgv5F6BQ8'
+          },
+          {
+            id: 'd6-2',
+            time: '11:30',
+            category: '景點',
+            title: '旭川神社',
+            location: '旭川市',
+            weatherKey: 'asahikawa',
+            coverKey: 'shrine',
+            mapUrl: 'https://maps.app.goo.gl/Rmz5VNnk4QWcUFcU8',
+            note: '中午簡單吃，吃完往北見方向前進。'
+          },
+          {
+            id: 'd6-3',
+            time: '14:30',
+            category: '景點',
+            title: '上川大雪酒造買酒',
+            location: '上川町',
+            weatherKey: 'sounkyo',
+            coverKey: 'sake',
+            mapUrl: 'https://maps.app.goo.gl/rt9mvytNigYheJpS9'
+          },
+          {
+            id: 'd6-4',
+            time: '16:30',
+            category: '景點',
+            title: '層雲峽冰瀑祭（預計傍晚看點燈）',
+            location: '層雲峽',
+            weatherKey: 'sounkyo',
+            coverKey: 'ice'
+          },
+          {
+            id: 'd6-5',
+            time: '20:00',
+            category: '住宿',
+            title: '抵達北見 Check-in',
+            location: '北見市',
+            weatherKey: 'kitami',
+            coverKey: 'hotel',
+            mapUrl: 'https://maps.app.goo.gl/Ed7vANEiavLx5e458'
+          },
+          {
+            id: 'd6-6',
+            time: '20:30',
+            category: '餐飲',
+            title: '吃晚餐',
+            location: '北見市',
+            weatherKey: 'kitami',
+            coverKey: 'food',
+            mapUrl: 'https://maps.app.goo.gl/xdsyCaSwADxDpiWN6'
+          }
+        ]
+      },
+      {
+        date: '2027/02/19',
+        label: '02/19',
+        weekday: '週五',
+        area: '網走・北見',
+        weatherKey: 'abashiri',
+        title: '破冰船 → 冰釣西太公魚 → 陸別觀星',
+        items: [
+          {
+            id: 'd7-1',
+            time: '09:00',
+            category: '景點',
+            title: '網走流冰觀光破冰船 極光號（Aurora）09:30',
+            location: '網走港',
+            weatherKey: 'abashiri',
+            coverKey: 'ice',
+            mapUrl: 'https://maps.app.goo.gl/WnkSEepp67PynXxc6',
+            note: '要提前 30 分鐘抵達 Check-in。午餐未定。'
+          },
+          {
+            id: 'd7-2',
+            time: '13:30',
+            category: '景點',
+            title: '網走湖體驗冰釣西太公魚',
+            location: '網走湖',
+            weatherKey: 'abashiri',
+            coverKey: 'ice',
+            mapUrl: 'https://maps.app.goo.gl/D4Tvs5bmhywUcriU6',
+            note: '2027 為了保護西太公魚資源，冰釣營業時間縮短至 15:30，天婦羅套餐最後受理時間到 14:45。'
+          },
+          {
+            id: 'd7-3',
+            time: '15:45',
+            category: '景點',
+            title: '流冰館',
+            location: '網走市',
+            weatherKey: 'abashiri',
+            coverKey: 'ice',
+            mapUrl: 'https://maps.app.goo.gl/5bnnYNUyTJzspswz5'
+          },
+          {
+            id: 'd7-4',
+            time: '16:45',
+            category: '景點',
+            title: '上川大雪酒造（流冰館旁）',
+            location: '網走市',
+            weatherKey: 'abashiri',
+            coverKey: 'sake',
+            mapUrl: 'https://maps.app.goo.gl/Bq5TpRUKKKSVoY2Z8'
+          },
+          {
+            id: 'd7-5',
+            time: '20:00',
+            category: '景點',
+            title: '陸別町天文台（視天氣決定）',
+            location: '陸別町',
+            weatherKey: 'rikubetsu',
+            coverKey: 'stars',
+            mapUrl: 'https://maps.app.goo.gl/fd8bo6QrThtPGX287',
+            note: '回北見後視天氣狀況決定是否前往。晚餐未定。'
+          }
+        ]
+      },
+      {
+        date: '2027/02/20',
+        label: '02/20',
+        weekday: '週六',
+        area: '網走 → 旭川',
+        weatherKey: 'asahikawa',
+        title: '網走監獄 → 溫根湯溫泉 → 旭川',
+        items: [
+          {
+            id: 'd8-1',
+            time: '09:00',
+            category: '景點',
+            title: '網走監獄',
+            location: '網走市',
+            weatherKey: 'abashiri',
+            coverKey: 'winter',
+            mapUrl: 'https://maps.app.goo.gl/C4kXDSBkiNiPioUZ9'
+          },
+          {
+            id: 'd8-2',
+            time: '12:00',
+            category: '景點',
+            title: '道の駅 おんねゆ温泉',
+            location: '北見市留邊蘂町',
+            weatherKey: 'onneyu',
+            coverKey: 'winter',
+            mapUrl: 'https://maps.app.goo.gl/HJi745xSU4QQZwsq7'
+          },
+          {
+            id: 'd8-3',
+            time: '12:30',
+            category: '景點',
+            title: '北の大地の水族館',
+            location: '溫根湯溫泉',
+            weatherKey: 'onneyu',
+            coverKey: 'ice',
+            mapUrl: 'https://maps.app.goo.gl/m2BoPTUwyHhW31zH6'
+          },
+          {
+            id: 'd8-4',
+            time: '16:30',
+            category: '住宿',
+            title: 'ドーミーイン旭川 Check-in',
+            location: '旭川市',
+            weatherKey: 'asahikawa',
+            coverKey: 'hotel',
+            mapUrl: 'https://maps.app.goo.gl/FZRoCoB5596uVxpc8',
+            note: '晚餐未定。'
+          }
+        ]
+      },
+      {
+        date: '2027/02/21',
+        label: '02/21',
+        weekday: '週日',
+        area: '新千歲',
+        weatherKey: 'cts',
+        title: '還車 → 返程回台灣',
+        items: [
+          {
+            id: 'd9-1',
+            time: '09:00',
+            category: '交通',
+            title: '回程往新千歲附近還車',
+            location: '旭川 → 新千歲機場',
+            weatherKey: 'cts',
+            coverKey: 'drive'
+          },
+          {
+            id: 'd9-2',
+            time: '14:40',
+            category: '航班',
+            title: '新千歲飛抵桃園（CI 131）',
+            location: 'CTS 國際線航廈 → TPE 第二航廈',
+            weatherKey: 'cts',
+            coverKey: 'flight',
+            flightInfo: {
+              flightNo: 'CI 131',
+              depTime: '14:40',
+              depAirport: 'CTS',
+              depTerminal: '國際線航廈',
+              arrTime: '18:15',
+              arrAirport: 'TPE',
+              arrTerminal: '第二航廈',
+              duration: '4 小時 35 分',
+              checkinStart: '11:40',
+              checkinEnd: '13:40'
+            },
+            note: '實際起降與報到時間請依電子機票最終確認。'
+          }
+        ]
+      }
+    ];
+
+    const COORDS = {
+      asahikawa: { lat: 43.7706, lon: 142.3649 },
+      pippu: { lat: 43.8781, lon: 142.4783 },
+      furano: { lat: 43.3421, lon: 142.3832 },
+      sounkyo: { lat: 43.7259, lon: 142.9467 },
+      kitami: { lat: 43.8031, lon: 143.8908 },
+      abashiri: { lat: 44.0206, lon: 144.2735 },
+      rikubetsu: { lat: 43.4678, lon: 143.7433 },
+      onneyu: { lat: 43.7577, lon: 143.4952 },
+      cts: { lat: 42.7752, lon: 141.6923 }
+    };
+
+    createApp({
+      setup() {
+        const itinerary = ref(ITINERARY_DATA);
+        const selectedDate = ref(ITINERARY_DATA[0].date);
+        const weatherMap = ref({});
+
+        const openChecklist = ref(false);
+        const activeChecklistTab = ref('todo');
+        const newChecklistText = ref('');
+
+        const loadChecklists = () => {
+          try {
+            const raw = localStorage.getItem(STORAGE_KEY_CHECKLIST);
+            if (raw) return JSON.parse(raw);
+          } catch (e) {}
+          return JSON.parse(JSON.stringify(DEFAULT_CHECKLISTS));
+        };
+
+        const checklists = ref(loadChecklists());
+
+        watch(checklists, (val) => {
+          try {
+            localStorage.setItem(STORAGE_KEY_CHECKLIST, JSON.stringify(val));
+          } catch (e) {}
+        }, { deep: true });
+
+        const currentDayIndex = computed(() =>
+          itinerary.value.findIndex(d => d.date === selectedDate.value)
+        );
+        const currentDay = computed(() =>
+          itinerary.value[currentDayIndex.value] || itinerary.value[0]
+        );
+
+        const currentChecklist = computed(() =>
+          activeChecklistTab.value === 'todo' ? checklists.value.todo : checklists.value.packing
+        );
+        const todoDoneCount = computed(() =>
+          checklists.value.todo.filter(i => i.done).length
+        );
+        const packingDoneCount = computed(() =>
+          checklists.value.packing.filter(i => i.done).length
+        );
+        const checklistDoneCount = computed(() => todoDoneCount.value + packingDoneCount.value);
+        const checklistTotalCount = computed(() =>
+          checklists.value.todo.length + checklists.value.packing.length
+        );
+        const progressPercent = computed(() =>
+          checklistTotalCount.value === 0 ? 0 : Math.round((checklistDoneCount.value / checklistTotalCount.value) * 100)
+        );
+
+        const toggleChecklistItem = (id) => {
+          const list = currentChecklist.value;
+          const target = list.find(i => i.id === id);
+          if (target) target.done = !target.done;
+        };
+
+        const addChecklistItem = () => {
+          const text = newChecklistText.value.trim();
+          if (!text) return;
+          currentChecklist.value.push({
+            id: 'c-' + Date.now(),
+            text,
+            done: false,
+            group: '自訂'
+          });
+          newChecklistText.value = '';
+        };
+
+        const deleteChecklistItem = (id) => {
+          const key = activeChecklistTab.value;
+          checklists.value[key] = checklists.value[key].filter(i => i.id !== id);
+        };
+
+        const resetChecklists = () => {
+          if (confirm('確定要還原預設的行前清單嗎？')) {
+            checklists.value = JSON.parse(JSON.stringify(DEFAULT_CHECKLISTS));
+          }
+        };
+
+        const getCardImage = (item) => IMAGES[item.coverKey] || IMAGES.winter;
+
+        const categoryBadgeClass = (cat) => {
+          switch (cat) {
+            case '航班': return 'bg-[#E9F1F7] text-[#355C7D] border-[#C8DCEB]';
+            case '交通': return 'bg-[#F0EFEA] text-[#5C584C] border-[#DDD9CE]';
+            case '住宿': return 'bg-[#F8EFE2] text-[#7A542A] border-[#E7D2B3]';
+            case '餐飲': return 'bg-[#FCEFE6] text-[#8A4B2A] border-[#EED3BE]';
+            default: return 'bg-[#FEF6DC] text-[#785E24] border-[#EAD9A4]';
+          }
+        };
+
+        const weatherIcon = (code) => {
+          if (code === 0) return '☀️';
+          if (code <= 3) return '⛅';
+          if (code >= 71 && code <= 77) return '❄️';
+          if (code >= 51 && code <= 67) return '🌧️';
+          if (code >= 85) return '🌨️';
+          return '☁️';
+        };
+
+        const fetchWeather = async () => {
+          const entries = Object.entries(COORDS);
+          await Promise.all(entries.map(async ([key, coord]) => {
+            try {
+              const url = `https://api.open-meteo.com/v1/forecast?latitude=${coord.lat}&longitude=${coord.lon}¤t=temperature_2m,weather_code&timezone=Asia%2FTokyo`;
+              const res = await fetch(url);
+              const data = await res.json();
+              if (data && data.current) {
+                weatherMap.value[key] = {
+                  temp: Math.round(data.current.temperature_2m),
+                  icon: weatherIcon(data.current.weather_code)
+                };
+              }
+            } catch (e) {}
+          }));
+        };
+
+        onMounted(() => {
+          fetchWeather();
+        });
+
+        return {
+          itinerary,
+          selectedDate,
+          currentDay,
+          currentDayIndex,
+          weatherMap,
+          openChecklist,
+          activeChecklistTab,
+          newChecklistText,
+          checklists,
+          currentChecklist,
+          todoDoneCount,
+          packingDoneCount,
+          checklistDoneCount,
+          checklistTotalCount,
+          progressPercent,
+          toggleChecklistItem,
+          addChecklistItem,
+          deleteChecklistItem,
+          resetChecklists,
+          getCardImage,
+          categoryBadgeClass
+        };
+      }
+    }).mount('#app');
+  </script>
+</body>
+</html>
